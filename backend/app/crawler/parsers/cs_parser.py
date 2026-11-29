@@ -28,7 +28,9 @@ class CSParser(BaseDepartmentParser):
                     continue
 
                 name = name_tag.get_text(strip=True)
-                profile_url = self.resolve_url(name_tag.get("href", ""))
+                raw_url = name_tag.get("href", "")
+                prof_id = self.extract_slug(raw_url)
+                profile_url = self.resolve_url(raw_url)
 
                 title_tag = row.find("span", class_="contact-content-job-title")
                 title = title_tag.get_text(strip=True) if title_tag else "Unknown Title"
@@ -51,7 +53,8 @@ class CSParser(BaseDepartmentParser):
 
                 professors.append(
                     Professor(
-                        name=name,
+                        id=prof_id,
+                        full_name=name,
                         title=title,
                         department=self.department_name,
                         profile_url=profile_url,
