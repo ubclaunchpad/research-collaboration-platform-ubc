@@ -20,6 +20,8 @@ cd backend/app/crawler
 uv run python scraper.py
 ```
 
+Use `--refresh` flag to force HTML refetch, otherwise uses cache if its younger than 30 days.
+
 The first run fetches the CS faculty page and saves its HTML to
 `data/raw/cs_raw.html`. Later runs use that cached HTML. To fetch the live page
 again, change `force_refresh=False` to `force_refresh=True` in `main()` in
