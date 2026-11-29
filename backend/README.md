@@ -8,6 +8,7 @@ Requires uv. It installs the Python version from `.python-version` automatically
 
 ```sh
 uv sync
+npm ci   # Node 22+, installs qmd for search (see app/search/README.md)
 ```
 
 ## Commands
