@@ -35,12 +35,14 @@ class CSParser(BaseDepartmentParser):
                 title_tag = row.find("span", class_="contact-content-job-title")
                 title = title_tag.get_text(strip=True) if title_tag else "Unknown Title"
 
-                emails = [
+                raw_emails = [
                     tag.get_text(strip=True)
                     for tag in row.find_all(
                         "a", href=lambda h: h and h.startswith("mailto:")
                     )
                 ]
+
+                emails = self.filter_ubc_emails(raw_emails)
 
                 lab_names = []
                 lab_td = row.find(

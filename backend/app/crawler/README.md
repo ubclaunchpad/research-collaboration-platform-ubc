@@ -68,3 +68,10 @@ structure. If the source page changes, the selectors may need to be updated.
   `parse(html_content)`.
 - `resolve_url(raw_url)` joins a page-relative profile link to the parser's
   base URL.
+
+## Adding a New Department Parser
+
+Before writing a parser for a new department:
+1. **Check `robots.txt`:** Verify that the target faculty listing path is allowed (e.g., `https://www.cs.ubc.ca/robots.txt` allows `/people/faculty`).
+2. **Create the parser:** Subclass `BaseDepartmentParser` in `parsers/` and implement `parse()`.
+3. **Register it:** Add the new parser instance to `PARSERS_REGISTRY` in `scraper.py`.

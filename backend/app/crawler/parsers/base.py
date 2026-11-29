@@ -22,6 +22,21 @@ class Professor:
 
 
 class BaseDepartmentParser(ABC):
+    # common email prefixes to ignore
+    ROLE_EMAIL_PREFIXES = (
+        "ah-",
+        "head@",
+        "info@",
+        "admin@",
+        "grad@",
+        "ugrad@",
+        "support@",
+        "help@",
+        "office@",
+        "chair@",
+        "director@",
+    )
+
     def __init__(self, department_name: str, base_url: str):
         self.department_name = department_name
         self.base_url = base_url
@@ -38,3 +53,15 @@ class BaseDepartmentParser(ABC):
         """Extracts the final path segment (e.g., '/people/meghan-allen/' -> 'meghan-allen')."""
         path = urlparse(url).path.rstrip("/")
         return path.split("/")[-1]
+
+    def filter_ubc_emails(self, raw_emails: list[str]) -> list[str]:
+        """Keeps only personal UBC work emails and strips administrative role inboxes."""
+        clean_emails = []
+        for email in raw_emails:
+            normalized = email.strip().lower()
+            if not normalized.endswith("ubc.ca"):
+                continue
+            if normalized.startswith(self.ROLE_EMAIL_PREFIXES):
+                continue
+            clean_emails.append(email.strip())
+        return clean_emails
