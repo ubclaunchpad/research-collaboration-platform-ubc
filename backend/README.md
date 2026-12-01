@@ -21,6 +21,22 @@ uv sync
 | `uv run ruff format .` | Format |
 | `uv add <pkg>` | Add a dependency (`--dev` for dev-only) |
 
+## Docker
+
+Build the image from the `backend/` directory:
+
+```sh
+docker build -t research-backend .
+```
+
+Run the API on port 8000:
+
+```sh
+docker run --rm -p 8000:8000 --env-file .env research-backend
+```
+
+The `.env` file is optional unless the backend needs environment variables; it is passed at runtime and excluded from the Docker build context. The health endpoint is available at `http://localhost:8000/health`.
+
 # Connecting to the Research Matching Platform database
 
 Our database runs on Supabase. This guide gets you from the email invite to running your first query from code. It takes about 10 minutes.
