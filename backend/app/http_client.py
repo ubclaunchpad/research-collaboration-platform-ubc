@@ -18,7 +18,7 @@ class SourcePolicy(BaseModel):
 
 class HTTPClient:
     def __init__(self, sources: dict[str, SourcePolicy]):
-        self.client = httpx.AsyncClient(timeout=30)
+        self.client = httpx.AsyncClient(timeout=30, follow_redirects=True)
         self.sources = sources
 
     async def get(self, source: str, url: str):
@@ -27,20 +27,19 @@ class HTTPClient:
         policy: SourcePolicy = self.sources.get(source)
         if policy.max_attempts < 1:
             raise ValueError("attemps must be greater than or equal to 1")
-        async with policy._lock:
-            for attempt in range(policy.max_attempts):
+        for attempt in range(policy.max_attempts):
+            async with policy._lock:
                 await asyncio.sleep(max(0, policy._next_request - monotonic()))
                 policy._next_request = monotonic() + policy.interval
 
-                try:
-                    response = await self.client.get(url)
-                    response.raise_for_status()
-                    return response.content
-
-                except httpx.HTTPError:
-                    if attempt == policy.max_attempts - 1:
-                        raise
-                await asyncio.sleep(2**attempt)
+            try:
+                response = await self.client.get(url)
+                response.raise_for_status()
+                return response.content
+            except httpx.HTTPError:
+                if attempt == policy.max_attempts - 1:
+                    raise
+            await asyncio.sleep(2**attempt)
         raise ValueError("url is unreachable")
 
     async def close(self):
