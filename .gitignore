@@ -48,5 +48,6 @@ htmlcov/
 supabase/supabase.mjs
 supabase/example.mjs
 
-# Data
-data/
+# Scraped and fetched data (raw HTML cache and outputs)
+backend/app/data/
+backend/app/crawler/data/

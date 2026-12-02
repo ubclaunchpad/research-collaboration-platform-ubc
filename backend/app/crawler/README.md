@@ -20,12 +20,9 @@ cd backend/app/crawler
 uv run python scraper.py
 ```
 
-Use `--refresh` flag to force HTML refetch, otherwise uses cache if its younger than 30 days.
-
 The first run fetches the CS faculty page and saves its HTML to
-`data/raw/cs_raw.html`. Later runs use that cached HTML. To fetch the live page
-again, change `force_refresh=False` to `force_refresh=True` in `main()` in
-`scraper.py`, then rerun the command. The pilot department source URL and department ID are currently hardcoded in `main()`.
+`data/raw/cs_raw.html`. Later runs use that cached HTML while it is younger
+than 30 days. Pass `--refresh` to fetch the live page anyway. The pilot department source URL and department ID are currently hardcoded in `main()`.
 
 ## `scraper.py`
 
@@ -35,7 +32,7 @@ department in `main()`.
 
 | Function | What it does |
 |---|---|
-| `get_html(url, dept_id, force_refresh=False)` | Reads `data/raw/{dept_id}_raw.html` if it exists and refresh is off. Otherwise makes an HTTP GET with a browser-style User-Agent, raises for an unsuccessful response, caches the response body as UTF-8 HTML, and returns it. |
+| `get_html(url, dept_id, force_refresh=False)` | Reads `data/raw/{dept_id}_raw.html` if it exists, is younger than 30 days and refresh is off. Otherwise makes an HTTP GET with a browser-style User-Agent, raises for an unsuccessful response, caches the response body as UTF-8 HTML, and returns it. |
 | `export_to_json(professors, dept_id)` | Creates `data/output/`, converts each `Professor` to a dictionary with `to_dict()`, and writes an indented UTF-8 JSON array to `{dept_id}_professors.json`. If the list is empty, it prints a message and does not write a file. |
 | `main()` | Sets the pilot department and URL, gets the HTML, looks up the parser, parses the page, and exports the results. It raises `ValueError` if the selected department has no registered parser. |
 

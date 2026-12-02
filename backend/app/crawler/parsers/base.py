@@ -2,6 +2,7 @@
 Base parser class for all department sites.
 """
 
+import re
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
 from urllib.parse import urljoin, urlparse
@@ -22,19 +23,11 @@ class Professor:
 
 
 class BaseDepartmentParser(ABC):
-    # common email prefixes to ignore
-    ROLE_EMAIL_PREFIXES = (
-        "ah-",
-        "head@",
-        "info@",
-        "admin@",
-        "grad@",
-        "ugrad@",
-        "support@",
-        "help@",
-        "office@",
-        "chair@",
-        "director@",
+    # role inboxes, matched as a whole part of the address before the @
+    # (e.g. "ah-ugrad", "datascience.director"), so they're never stored
+    ROLE_EMAIL_WORDS = frozenset(
+        {"ah", "head", "info", "admin", "grad", "ugrad", "support", "help"}
+        | {"office", "chair", "director"}
     )
 
     def __init__(self, department_name: str, base_url: str):
@@ -55,13 +48,15 @@ class BaseDepartmentParser(ABC):
         return path.split("/")[-1]
 
     def filter_ubc_emails(self, raw_emails: list[str]) -> list[str]:
-        """Keeps only personal UBC work emails and strips administrative role inboxes."""
-        clean_emails = []
+        """Keeps only personal UBC work emails, once each, without role inboxes."""
+        clean_emails: list[str] = []
         for email in raw_emails:
-            normalized = email.strip().lower()
-            if not normalized.endswith("ubc.ca"):
+            email = email.strip()
+            local, _, domain = email.lower().partition("@")
+            if domain != "ubc.ca" and not domain.endswith(".ubc.ca"):
                 continue
-            if normalized.startswith(self.ROLE_EMAIL_PREFIXES):
+            if self.ROLE_EMAIL_WORDS & set(re.split(r"[.\-_+]", local)):
                 continue
-            clean_emails.append(email.strip())
+            if email.lower() not in (e.lower() for e in clean_emails):
+                clean_emails.append(email)
         return clean_emails
