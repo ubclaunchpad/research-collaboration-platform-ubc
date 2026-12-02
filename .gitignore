@@ -50,4 +50,5 @@ supabase/example.mjs
 
 # Scraped and fetched data (raw HTML cache and outputs)
 backend/app/data/
+backend/data/
 backend/app/crawler/data/
