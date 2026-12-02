@@ -1,12 +1,42 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import App from './App'
 
-describe('App', () => {
-  it('shows the home page heading', () => {
+afterEach(() => {
+  cleanup()
+  sessionStorage.clear()
+  window.location.hash = ''
+})
+
+// No Supabase settings in tests, so the app runs on the fake API.
+describe('demo flow on the fake API', () => {
+  it('rejects a non-UBC email', async () => {
     render(<App />)
-    expect(
-      screen.getByRole('heading', { name: 'Research Collaboration Platform' }),
-    ).toBeTruthy()
+    fireEvent.change(await screen.findByLabelText('UBC email'), {
+      target: { value: 'someone@gmail.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByText('Use your UBC email address.')).toBeTruthy()
+  })
+
+  it('signs in, saves a profile and shows matches', async () => {
+    render(<App />)
+    fireEvent.change(await screen.findByLabelText('UBC email'), {
+      target: { value: 'jordan@student.ubc.ca' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    fireEvent.change(await screen.findByLabelText('Full name *'), {
+      target: { value: 'Jordan Lee' },
+    })
+    fireEvent.change(screen.getByLabelText('Year of study *'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText(/Research interests/), {
+      target: { value: 'machine learning' },
+    })
+    fireEvent.click(screen.getByLabelText(/^URA/))
+    fireEvent.click(screen.getByRole('button', { name: 'Save and find matches' }))
+
+    expect(await screen.findByRole('heading', { name: 'Your matches' }, { timeout: 3000 })).toBeTruthy()
+    expect(screen.getAllByText(/Why this matched/).length).toBeGreaterThan(0)
   })
 })

@@ -1,0 +1,58 @@
+/* Plain styling for the demo, in the spirit of Eris's designs (RES-65/66).
+   Swap for Donna's component kit (RES-17) once it lands. */
+:root {
+  --bg: #f4f4f2;
+  --card: #fff;
+  --text: #1c1c1c;
+  --muted: #6b6b6b;
+  --line: #dcdcd8;
+  --accent: #1c1c1c;
+  --error: #b42318;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+body { margin: 0; }
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 32px; background: var(--card); border-bottom: 1px solid var(--line);
+}
+nav { display: flex; gap: 16px; align-items: center; }
+main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+h1 { font-size: 1.6rem; margin: 8px 0; }
+h2 { font-size: 1.15rem; margin: 0 0 8px; }
+h3 { font-size: 1rem; margin: 16px 0 8px; }
+a { color: inherit; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.error { color: var(--error); }
+.banner { margin: 0; padding: 6px 32px; background: #fff7d6; font-size: 0.9rem; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 20px; margin-bottom: 16px;
+}
+.form { display: flex; flex-direction: column; gap: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
+label.check { flex-direction: row; align-items: center; font-weight: 400; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+legend { font-weight: 500; margin-bottom: 6px; }
+input, select, textarea {
+  font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+}
+input[aria-invalid='true'] { border-color: var(--error); }
+textarea { resize: vertical; line-height: 1.5; }
+button, .button {
+  font: inherit; cursor: pointer; display: inline-block; text-decoration: none;
+  padding: 9px 16px; border-radius: 999px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; align-self: flex-start;
+}
+button.secondary, .button.secondary { background: transparent; color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+.row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.matches { list-style: none; padding: 0; }
+.tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tags li { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 0.85rem; }
+.papers li, .links li { margin-bottom: 8px; }
+.two-col { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; margin-top: 16px; }
+.signin { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; margin-top: 64px; }
