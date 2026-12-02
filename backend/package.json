@@ -1,0 +1,11 @@
+{
+  "name": "backend-search-tools",
+  "private": true,
+  "description": "Node tools used by the Python backend (qmd for prototype search)",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@tobilu/qmd": "2.5.3"
+  }
+}
