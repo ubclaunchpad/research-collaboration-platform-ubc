@@ -1,69 +1,138 @@
-import { searchMatches } from '../api'
+import { getProfile, searchMatches, type Match, type Profile } from '../api'
 import { useLoad } from '../useLoad'
 import { ErrorBox, Loading } from './states'
 
+const LOOKING_FOR = { URA: 'URA', RA: 'RA', directed_studies: 'directed studies' }
+
+// Search results · Ranked (Figma, Student matches flow). The design's search
+// box, filters and sort are left out: the MVP loads matches from the profile.
 export function Results() {
   const { data, error, loading, retry } = useLoad(searchMatches, [])
-  if (loading) return <Loading what="your matches" />
-  if (error) {
-    const noProfile = error.includes('profile')
-    return noProfile ? (
+  const profile = useLoad(getProfile, []).data
+
+  let content
+  if (loading) content = <Loading what="your matches" />
+  else if (error) {
+    content = error.includes('profile') ? (
       <div className="card">
         <p>{error}</p>
-        <a className="button" href="#/profile">
+        <a className="btn" href="#/profile">
           Edit profile
         </a>
       </div>
     ) : (
       <ErrorBox message={error} retry={retry} />
     )
-  }
-  if (!data || data.length === 0)
-    return (
+  } else if (!data || data.length === 0) {
+    content = (
       <div className="card">
-        <h2>No matches yet</h2>
-        <p className="muted">
+        <h2 className="card-title">No matches yet</h2>
+        <p className="small secondary-text">
           No professors match your current interests. Try broader interests or add a few more.
         </p>
-        <a className="button" href="#/profile">
+        <a className="btn secondary" href="#/profile">
           Edit profile
         </a>
       </div>
     )
+  } else {
+    content = (
+      <>
+        <p className="label">{data.length} professors · Sorted by research fit</p>
+        <ol className="matches">
+          {data.map((m, i) => (
+            <MatchCard key={m.researcher_id} match={m} rank={i + 1} />
+          ))}
+        </ol>
+      </>
+    )
+  }
 
   return (
-    <section>
-      <h1>Your matches</h1>
-      <p className="muted">
-        {data.length} professors, ranked by research fit. A match doesn't mean they have an
-        opening.
-      </p>
-      <ol className="matches">
-        {data.map((m, i) => (
-          <li key={m.researcher_id} className="card">
-            <div className="row">
-              <h2>
-                <a href={`#/prof/${m.researcher_id}`}>{m.full_name}</a>
-              </h2>
-              <span className="muted">Rank {i + 1}</span>
-            </div>
-            <p className="muted">
-              {[m.title, m.department].filter(Boolean).join(' · ')}
-              {m.labs?.length ? ` · ${m.labs.join(', ')}` : ''}
+    <div className="with-rail">
+      <section className="stack">
+        <div className="stack" style={{ gap: 8 }}>
+          <h1 className="card-title">Find your next research connection</h1>
+          <p className="small secondary-text">
+            Professors whose research connects with your interests. Start with the evidence, then
+            explore the lab.
+          </p>
+        </div>
+        {content}
+      </section>
+      <aside className="stack" style={{ gap: 24 }}>
+        {profile && <ProfileCard profile={profile} />}
+        <div className="card small">
+          <h2 className="label">Why this order?</h2>
+          <p className="secondary-text">
+            Shared research topics and related papers decide the order. Skills give context, not
+            a qualification score.
+          </p>
+          <p className="secondary-text">
+            No paid placement. No percentage scores. A research match does not confirm an opening.
+          </p>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+function MatchCard({ match: m, rank }: { match: Match; rank: number }) {
+  const sub = [...(m.labs ?? []).slice(0, 1), m.department].filter(Boolean).join(' · ')
+  return (
+    <li className="card">
+      <div className="result-head">
+        <div className="stack xs">
+          <h2 className="card-title">
+            <a href={`#/prof/${m.researcher_id}`} style={{ textDecoration: 'none' }}>
+              {m.full_name}
+            </a>
+          </h2>
+          {sub && <p className="small secondary-text">{sub}</p>}
+        </div>
+        <div className="rank small">
+          <p className="label">RANK {String(rank).padStart(2, '0')}</p>
+          {m.topics.length > 0 && (
+            <p className="secondary-text">
+              {m.topics.length} research {m.topics.length === 1 ? 'topic' : 'topics'}
             </p>
-            <p>
-              <strong>Why this matched:</strong> {m.why}
-            </p>
-            {m.topics.length > 0 && (
-              <ul className="tags">
-                {m.topics.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ol>
-    </section>
+          )}
+        </div>
+      </div>
+      <hr className="divider" />
+      <p className="label">Why this matched</p>
+      <p className="small">{m.why}</p>
+      {m.topics.length > 0 && (
+        <p className="small secondary-text">Topics: {m.topics.slice(0, 3).join(' · ')}</p>
+      )}
+      <div className="row">
+        <a className="btn secondary" href={`#/prof/${m.researcher_id}`}>
+          View professor
+        </a>
+      </div>
+      <p className="small secondary-text">Recruiting status not confirmed</p>
+    </li>
+  )
+}
+
+function ProfileCard({ profile: p }: { profile: Profile }) {
+  const lookingFor = p.looking_for.map((x) => LOOKING_FOR[x]).join(' or ')
+  return (
+    <div className="card small">
+      <h2 className="label">Based on your profile</h2>
+      <p>{[p.full_name, p.year && `Year ${p.year}`].filter(Boolean).join(' · ')}</p>
+      {p.interests.length > 0 && (
+        <div className="secondary-text">
+          {p.interests.map((t) => (
+            <div key={t}>{t}</div>
+          ))}
+        </div>
+      )}
+      {p.skills.length > 0 && <p className="secondary-text">{p.skills.join(' · ')}</p>}
+      {lookingFor && <p className="secondary-text">Looking for {lookingFor}</p>}
+      <a className="btn secondary" href="#/profile">
+        Edit profile
+      </a>
+    </div>
   )
 }

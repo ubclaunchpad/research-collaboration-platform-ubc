@@ -33,10 +33,10 @@ describe('demo flow on the fake API', () => {
     fireEvent.change(screen.getByLabelText(/Research interests/), {
       target: { value: 'machine learning' },
     })
-    fireEvent.click(screen.getByLabelText(/^URA/))
-    fireEvent.click(screen.getByRole('button', { name: 'Save and find matches' }))
+    fireEvent.click(screen.getByRole('button', { name: 'URA' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save & continue' }))
 
-    expect(await screen.findByRole('heading', { name: 'Your matches' }, { timeout: 3000 })).toBeTruthy()
-    expect(screen.getAllByText(/Why this matched/).length).toBeGreaterThan(0)
+    expect(await screen.findByRole('heading', { name: 'Find your next research connection' }, { timeout: 3000 })).toBeTruthy()
+    expect((await screen.findAllByText(/Why this matched/, {}, { timeout: 3000 })).length).toBeGreaterThan(0)
   })
 })

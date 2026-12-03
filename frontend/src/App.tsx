@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { USE_FAKE_API } from './api'
+import brandMark from './assets/brand-mark.svg'
 import { getEmail, onSignInChange, signOut } from './auth'
 import { Draft } from './screens/Draft'
 import { Prof } from './screens/Prof'
@@ -42,22 +43,40 @@ function App() {
     return onSignInChange(refresh)
   }, [])
 
+  const page = hash.split('/')[1] || 'profile'
+  const navLink = (href: string, label: string, active: boolean) => (
+    <a className="navlink" href={href} aria-current={active ? 'page' : undefined}>
+      {label}
+    </a>
+  )
+
   return (
     <>
-      <header>
-        <strong>Lab Matching</strong>
+      <header className="topnav">
+        <a className="brand" href={email ? '#/results' : '#'}>
+          <img src={brandMark} alt="" width={26} height={26} />
+          Lab Matching
+        </a>
         {email && (
-          <nav>
-            <a href="#/results">Matches</a>
-            <a href="#/profile">Your profile</a>
-            <span className="muted">{email}</span>
+          <nav className="navlinks" aria-label="Main">
+            {navLink('#/results', 'Search', page !== 'profile')}
+            {navLink('#/profile', 'Your profile', page === 'profile')}
+          </nav>
+        )}
+        <div className="spacer" />
+        {email && (
+          <div className="account">
+            <span>{email}</span>
+            <span className="avatar" aria-hidden="true">
+              {email.slice(0, 2)}
+            </span>
             <button
-              className="secondary"
+              className="btn ghost"
               onClick={() => void signOut().then(() => setEmail(null))}
             >
               Sign out
             </button>
-          </nav>
+          </div>
         )}
       </header>
       {USE_FAKE_API && <p className="banner">Demo mode: sample data, nothing is saved.</p>}
@@ -75,6 +94,9 @@ function App() {
           />
         )}
       </main>
+      <footer className="footer">
+        <span>Lab Matching · LaunchPad</span>
+      </footer>
     </>
   )
 }
