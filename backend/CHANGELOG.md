@@ -15,6 +15,10 @@ Prototype build for the Dec 5 demo.
 - OpenAlex matcher sends `OPENALEX_API_KEY` when set (requests without a key share a small daily budget) and prints progress per prof.
 - qmd search: `reindex()` re-points the qmd collection when it reads another checkout.
 - Add `run.sh`: listing, OpenAlex matches, joined file and qmd index in one local run (never writes to Supabase).
+- Add `POST /drafts` (`app/drafts.py`): an editable first email to a prof, written by a free OpenRouter model from the student's profile and the prof's OpenAlex topics and recent papers only. Falls back to a template draft when `OPENROUTER_API_KEY` is missing or the call fails. Drafts are never sent or saved.
+- qmd export from the loader now includes prof email, UBC profile link and paper DOIs, so drafts have a `to` address and the prof page has its links.
+- `POST /search` matches include `labs`, `shared_topics`, `related_papers` (newest 3) and `related_paper_count` for the result cards. Tests always use the sample researchers, whatever `RESEARCHERS_FILE` is set to.
+- "Why this matched" uses qmd's `--explain` output when there is no exact topic or paper overlap: it names the interests that matched by keyword, and says when the match is by meaning only, plus the prof's main topic.
 
 ## 0.1.0 - 2026-10-03
 

@@ -12,12 +12,13 @@
   --border-default: #e4e4e0;
   --border-strong: #cfcfca;
   --error: #b42318;
-  --pending-bg: #fdf0e4;
-  --pending-border: #f6d9be;
-  --pending-fg: #a14a0a;
-  --notice-bg: #f1ecfe;
-  --notice-border: #dcd0fb;
-  --notice-fg: #6d3fd9;
+  /* status tag and notice stay in the neutral theme, no accent colours */
+  --pending-bg: var(--bg-subtle);
+  --pending-border: var(--border-strong);
+  --pending-fg: var(--text-secondary);
+  --notice-bg: var(--bg-surface);
+  --notice-border: var(--border-default);
+  --notice-fg: var(--text-primary);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px;

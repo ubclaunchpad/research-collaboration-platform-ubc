@@ -59,8 +59,11 @@ def test_qmd_export_uses_db_ids_when_given():
     assert qmd_export(records)[0]["researcher_id"] == "jane-doe"
     out = qmd_export(records, {"jane-doe": 7, "no-match": 8})
     assert [r["researcher_id"] for r in out] == ["7", "8"]
-    assert out[0]["papers"] == [{"title": "P1", "year": 2024}]
+    assert out[0]["papers"] == [{"title": "P1", "year": 2024, "doi": None}]
     assert out[0]["research_groups"] == ["Systems"]
+    # the prof page and drafts need these
+    assert out[0]["email"] == "jdoe@cs.ubc.ca"
+    assert out[0]["profile_url"] == "https://www.cs.ubc.ca/people/jane-doe"
 
 
 class FakePostgrest:

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { getProfile, searchMatches, type Match, type Profile } from '../api'
 import { useLoad } from '../useLoad'
 import { ErrorBox, Loading } from './states'
@@ -38,7 +39,19 @@ export function Results() {
   } else {
     content = (
       <>
-        <p className="label">{data.length} professors · Sorted by research fit</p>
+        <div className="row between" style={{ alignItems: 'flex-end' }}>
+          <p className="label">
+            {data.length} {data.length === 1 ? 'professor' : 'professors'} · Sorted by research
+            fit
+          </p>
+          {/* one order for now, kept as a control so the layout matches the design */}
+          <label className="field" style={{ width: 240 }}>
+            <span>Sort by</span>
+            <select className="input" defaultValue="fit">
+              <option value="fit">Best match</option>
+            </select>
+          </label>
+        </div>
         <ol className="matches">
           {data.map((m, i) => (
             <MatchCard key={m.researcher_id} match={m} rank={i + 1} />
@@ -77,8 +90,20 @@ export function Results() {
   )
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
 function MatchCard({ match: m, rank }: { match: Match; rank: number }) {
+  const [open, setOpen] = useState(false)
   const sub = [...(m.labs ?? []).slice(0, 1), m.department].filter(Boolean).join(' · ')
+  const shared = m.shared_topics ?? []
+  const papers = m.related_papers ?? []
+  const paperCount = m.related_paper_count ?? papers.length
+  const counts = [
+    shared.length > 0 && plural(shared.length, 'shared topic'),
+    paperCount > 0 && plural(paperCount, 'related paper'),
+  ].filter(Boolean)
+  const paperLine = (p: (typeof papers)[number]) =>
+    `Paper · “${p.title}”${p.year ? ` · ${p.year}` : ''}`
   return (
     <li className="card">
       <div className="result-head">
@@ -92,23 +117,45 @@ function MatchCard({ match: m, rank }: { match: Match; rank: number }) {
         </div>
         <div className="rank small">
           <p className="label">RANK {String(rank).padStart(2, '0')}</p>
-          {m.topics.length > 0 && (
-            <p className="secondary-text">
-              {m.topics.length} research {m.topics.length === 1 ? 'topic' : 'topics'}
-            </p>
+          {counts.length > 0 ? (
+            <p className="secondary-text">{counts.join(' · ')}</p>
+          ) : (
+            m.topics.length > 0 && (
+              <p className="secondary-text">{plural(m.topics.length, 'research topic')}</p>
+            )
           )}
         </div>
       </div>
       <hr className="divider" />
       <p className="label">Why this matched</p>
       <p className="small">{m.why}</p>
-      {m.topics.length > 0 && (
-        <p className="small secondary-text">Topics: {m.topics.slice(0, 3).join(' · ')}</p>
+      {shared.length > 0 ? (
+        <p className="small secondary-text">Shared topics: {shared.join(' + ')}</p>
+      ) : (
+        m.topics.length > 0 && (
+          <p className="small secondary-text">Topics: {m.topics.slice(0, 3).join(' · ')}</p>
+        )
+      )}
+      {papers.slice(0, open ? undefined : 1).map((p) => (
+        <p key={p.title} className="small secondary-text">
+          {paperLine(p)}
+        </p>
+      ))}
+      {open && m.topics.length > 0 && (
+        <p className="small secondary-text">Their research topics: {m.topics.join(' · ')}</p>
       )}
       <div className="row">
         <a className="btn secondary" href={`#/prof/${m.researcher_id}`}>
           View professor
         </a>
+        <button
+          type="button"
+          className="btn ghost"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? 'Show less' : 'Why this match?'}
+        </button>
       </div>
       <p className="small secondary-text">Recruiting status not confirmed</p>
     </li>

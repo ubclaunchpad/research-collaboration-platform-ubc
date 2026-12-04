@@ -24,6 +24,10 @@ export type Match = {
   score: number
   why: string
   topics: string[]
+  // evidence for the result card (interests found in their topics, papers on them)
+  shared_topics?: string[]
+  related_papers?: Paper[]
+  related_paper_count?: number
 }
 
 export type Paper = { title: string; year: number | null; doi: string | null }
@@ -107,16 +111,27 @@ function fakeSearch(profile: Profile): Match[] {
       return { p, hit }
     })
     .filter((x) => x.hit)
-    .map(({ p, hit }, i) => ({
-      researcher_id: String(p.id),
-      full_name: p.full_name,
-      title: p.title,
-      department: p.department,
-      labs: p.research_groups,
-      score: 1 / (i + 1),
-      why: `Their research groups or papers mention ${hit}.`,
-      topics: p.topics ?? [],
-    }))
+    .map(({ p, hit }, i) => {
+      // same rule as the backend: every word of the interest appears in the text
+      const covers = (interest: string, text: string) =>
+        interest.toLowerCase().split(/\s+/).every((w) => text.toLowerCase().includes(w))
+      const related = [...p.papers]
+        .sort((a, b) => (b.year ?? 0) - (a.year ?? 0))
+        .filter((x) => profile.interests.some((t) => covers(t, x.title)))
+      return {
+        researcher_id: String(p.id),
+        full_name: p.full_name,
+        title: p.title,
+        department: p.department,
+        labs: p.research_groups,
+        score: 1 / (i + 1),
+        why: `Their research groups or papers mention ${hit}.`,
+        topics: p.topics ?? [],
+        shared_topics: profile.interests.filter((t) => (p.topics ?? []).some((x) => covers(t, x))),
+        related_papers: related.slice(0, 3).map(({ title, year, doi }) => ({ title, year, doi })),
+        related_paper_count: related.length,
+      }
+    })
     .slice(0, 10)
 }
 
