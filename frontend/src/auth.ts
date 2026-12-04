@@ -37,6 +37,17 @@ export async function sendSignInLink(email: string): Promise<boolean> {
   return false
 }
 
+/** The code from the same email. Works even when a mail scanner used up the link. */
+export async function verifyCode(email: string, code: string): Promise<void> {
+  if (!supabase) return
+  const { error } = await supabase.auth.verifyOtp({
+    email: email.trim(),
+    token: code.trim(),
+    type: 'email',
+  })
+  if (error) throw new Error(error.message)
+}
+
 export async function signOut(): Promise<void> {
   if (!supabase) sessionStorage.removeItem(FAKE_KEY)
   else await supabase.auth.signOut()

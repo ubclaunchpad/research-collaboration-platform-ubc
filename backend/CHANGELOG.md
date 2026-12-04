@@ -12,6 +12,9 @@ Prototype build for the Dec 5 demo.
 - Add loader (`app/load.py`) that joins the CS listing with OpenAlex matches into Supabase rows (researchers, papers, labs and their links) and exports profs for qmd search. Writes only with `--apply`.
 - Scraper skips role addresses (e.g. `info@`, `head@`), keeps only UBC emails and drops duplicates.
 - Add match test set and scoring script (`test_set/`).
+- OpenAlex matcher sends `OPENALEX_API_KEY` when set (requests without a key share a small daily budget) and prints progress per prof.
+- qmd search: `reindex()` re-points the qmd collection when it reads another checkout.
+- Add `run.sh`: listing, OpenAlex matches, joined file and qmd index in one local run (never writes to Supabase).
 
 ## 0.1.0 - 2026-10-03
 

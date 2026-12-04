@@ -16,15 +16,20 @@ Fetch = Callable[[str], dict]
 
 
 class OpenAlexClient:
-    def __init__(self, mailto: str, fetch: Fetch | None = None):
+    def __init__(
+        self, mailto: str, fetch: Fetch | None = None, api_key: str | None = None
+    ):
         if not mailto:
             raise ValueError("a contact email is required for the polite pool")
         self.mailto = mailto
+        # without a key, requests share a small free daily budget per IP address
+        self.api_key = api_key
         self._fetch = fetch or self._http_fetch
         self._last_call = 0.0
 
     def get(self, path: str, **params: str | int) -> dict:
-        query = urllib.parse.urlencode({**params, "mailto": self.mailto})
+        key = {"api_key": self.api_key} if self.api_key else {}
+        query = urllib.parse.urlencode({**params, "mailto": self.mailto, **key})
         return self._fetch(f"{BASE_URL}/{path}?{query}")
 
     def _http_fetch(self, url: str) -> dict:

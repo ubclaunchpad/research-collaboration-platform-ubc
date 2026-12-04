@@ -1,11 +1,25 @@
-import { useState, type FormEvent } from 'react'
-import { isUbcEmail, sendSignInLink } from '../auth'
+import { useEffect, useState, type FormEvent } from 'react'
+import { isUbcEmail, sendSignInLink, verifyCode } from '../auth'
+
+// Supabase sends a failed link back as #error_description=... (for example when
+// a mail scanner opened the one-time link first).
+function linkError(): string | null {
+  const msg = new URLSearchParams(window.location.hash.slice(1)).get('error_description')
+  return msg && `${msg}. Use the code from the email instead, or send a new one.`
+}
 
 export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [email, setEmail] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(linkError)
   const [sending, setSending] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
+
+  // drop the error from the URL so a reload doesn't show it again
+  useEffect(() => {
+    if (window.location.hash.includes('error_description'))
+      history.replaceState(null, '', window.location.pathname)
+  }, [])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -24,6 +38,26 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       setSending(false)
     }
   }
+
+  async function submitCode(e: FormEvent) {
+    e.preventDefault()
+    if (!sentTo || !code.trim()) return
+    setError(null)
+    setSending(true)
+    try {
+      await verifyCode(sentTo, code)
+      onSignedIn()
+    } catch (err) {
+      setError((err as Error).message)
+      setSending(false)
+    }
+  }
+
+  const errorBox = error && (
+    <p className="error" id="signin-error" role="alert">
+      {error}
+    </p>
+  )
 
   return (
     <div className="signin">
@@ -46,15 +80,42 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       </div>
       <div className="card" style={{ alignSelf: 'start' }}>
         {sentTo ? (
-          <>
+          <form className="stack" onSubmit={submitCode} noValidate>
             <h2 className="heading">Check your UBC email</h2>
             <p>
-              We sent a sign-in link to <strong>{sentTo}</strong>. Open it to continue.
+              We sent a sign-in link and code to <strong>{sentTo}</strong>. Open the link, or enter
+              the code here.
             </p>
-            <button className="btn secondary" onClick={() => setSentTo(null)}>
+            <label className="field">
+              <span>Sign-in code</span>
+              <input
+                className="input"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="123456"
+                aria-invalid={!!error}
+                aria-describedby={error ? 'signin-error' : undefined}
+                disabled={sending}
+              />
+            </label>
+            {errorBox}
+            <button className="btn block" disabled={sending || !code.trim()}>
+              {sending ? 'Checking…' : 'Sign in'}
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                setSentTo(null)
+                setCode('')
+                setError(null)
+              }}
+            >
               Use a different email
             </button>
-          </>
+          </form>
         ) : (
           <form className="stack" onSubmit={submit} noValidate>
             <h2 style={{ fontSize: 28, lineHeight: 'normal' }}>Sign in to Lab Matching</h2>
@@ -72,16 +133,12 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
                 required
               />
             </label>
-            {error && (
-              <p className="error" id="signin-error" role="alert">
-                {error}
-              </p>
-            )}
+            {errorBox}
             <button className="btn block" disabled={sending}>
-              {sending ? 'Sending link…' : 'Continue'}
+              {sending ? 'Sending…' : 'Continue'}
             </button>
             <p className="small secondary-text">
-              UBC email addresses only. We email you a secure sign-in link.
+              UBC email addresses only. We email you a secure sign-in link and code.
             </p>
           </form>
         )}

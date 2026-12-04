@@ -81,8 +81,13 @@ def export_profiles(records: list[dict], out_dir: Path = PROFS_DIR) -> None:
 
 
 def reindex(out_dir: Path = PROFS_DIR) -> None:
-    """Point qmd at the folder (first time only), then re-index and embed."""
-    if COLLECTION not in _qmd("collection", "list"):
+    """Point qmd at this folder, then re-index and embed."""
+    exists = COLLECTION in _qmd("collection", "list")
+    # the index is shared by every checkout, so re-point it if it reads another one
+    if exists and str(out_dir) not in _qmd("collection", "show", COLLECTION):
+        _qmd("collection", "remove", COLLECTION)
+        exists = False
+    if not exists:
         _qmd("collection", "add", str(out_dir), "--name", COLLECTION)
     _qmd("update")
     _qmd("embed")

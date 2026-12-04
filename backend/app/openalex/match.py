@@ -195,7 +195,7 @@ def main(argv: list[str]) -> int:
     if not mailto:
         print("set OPENALEX_MAILTO to a contact email (OpenAlex polite pool)")
         return 2
-    client = OpenAlexClient(mailto)
+    client = OpenAlexClient(mailto, api_key=os.environ.get("OPENALEX_API_KEY"))
     profs = json.loads(Path(argv[1]).read_text())
     results = run(client, profs, Path(argv[2]))
     counts = {s: sum(r["status"] == s for r in results) for s in STATUSES}
@@ -211,7 +211,8 @@ def run(client: OpenAlexClient, profs: list[dict], out_path: Path) -> list[dict]
     # one bad prof doesn't stop the run, and the file is saved after each prof
     # so a crash at prof 80 keeps the first 79
     results = []
-    for prof in profs:
+    for i, prof in enumerate(profs, 1):
+        print(f"[{i}/{len(profs)}] {prof.get('full_name')}", end=" ... ", flush=True)
         try:
             results.append(match_researcher(client, prof))
         except Exception as err:  # noqa: BLE001
@@ -224,6 +225,7 @@ def run(client: OpenAlexClient, profs: list[dict], out_path: Path) -> list[dict]
                     "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
                 }
             )
+        print(results[-1]["status"], flush=True)
         out_path.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n")
     return results
 
