@@ -40,7 +40,8 @@ uv run python -m app.search.qmd_search search "human-computer interaction, acces
 ## How it works
 
 - The profile's interests and skills become one typed query: a `lex:` line per interest or skill plus one `vec:` line. Typed lines skip qmd's slow LLM query expansion. "Looking for" (URA, RA, directed studies) is not used for ranking.
-- `qmd query --json --no-rerank` returns the closest professors. A result is kept only if it matched a keyword or its vector similarity is at least `MIN_VECTOR_SCORE` (0.3), so an off-topic profile gets no matches instead of random ones.
+- `qmd query --json --no-rerank --explain` returns the closest professors. A result is kept only if it matched a keyword or its vector similarity is at least `MIN_VECTOR_SCORE` (0.3), so an off-topic profile gets no matches instead of random ones.
 - `score` is qmd's rank-based score (1.0 for the top result), so use it for ordering, not as a percentage.
-- "Why this matched" uses the interests that appear in the prof's OpenAlex topics, then their paper titles, then their top topic.
+- "Why this matched" is rule-based, no LLM. In order: an interest that appears in the prof's OpenAlex topics, then in a paper title (every word of the interest must appear). If neither, it uses qmd's `--explain` output: the interests whose keyword line matched, and whether the meaning-based line matched too, plus the prof's main topic.
+- `evidence(profile, prof)` gives the result card its shared topics and newest related papers (same word rule). `POST /search` adds them to each match.
 - qmd uses its own index (`--index launchpad-profs`), so it never mixes with other qmd collections on your machine.
