@@ -21,6 +21,23 @@ npm ci   # Node 22+, installs qmd for search (see app/search/README.md)
 | `uv run ruff check .` | Lint |
 | `uv run ruff format .` | Format |
 | `uv add <pkg>` | Add a dependency (`--dev` for dev-only) |
+| `./run.sh` | Full local data run: CS listing, OpenAlex matches, joined file, qmd index. Never writes to Supabase |
+
+## Settings (`.env`)
+
+Copy `.env.example` to `.env`. Never commit `.env`.
+
+| Variable | Used for |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Sign-in checks and the database |
+| `OPENALEX_MAILTO`, `OPENALEX_API_KEY` | OpenAlex matcher (`app/openalex/`). Free key, without it requests share a small daily budget |
+| `OPENROUTER_API_KEY` | Email drafts (`app/drafts.py`). Empty means template drafts |
+| `OPENROUTER_MODELS` | Optional. Comma-separated free models, tried in order |
+| `RESEARCHERS_FILE` | Optional. Prof data for the API, e.g. `app/crawler/data/output/researchers_qmd.json` after `./run.sh`. Default: the 10-prof sample |
+
+## Email drafts
+
+`POST /drafts` with `{"researcher_id": "..."}` returns `{to, subject, body}` for the signed-in student. A free OpenRouter model writes it from the student's profile and the prof's name, title, OpenAlex topics and 3 newest paper titles only. If there is no key, or the call fails or times out, it returns a plain template draft instead of an error. Drafts are never sent or saved.
 
 # Connecting to the Research Matching Platform database
 

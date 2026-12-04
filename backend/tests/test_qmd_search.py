@@ -39,6 +39,55 @@ def test_why_prefers_topics_then_papers_then_fallback():
     assert qmd_search.why({"interests": ["robotics"]}, no_topics).startswith("Research")
 
 
+def test_why_uses_what_qmd_matched_when_no_exact_overlap():
+    meta = {"topics": ["Image Processing"], "papers": []}
+    profile = {"interests": ["computer vision", "robots"]}
+    assert qmd_search.why(profile, meta, ["computer vision"], True) == (
+        "Keyword match on computer vision, and close in meaning to your interests."
+        " Their main topic: Image Processing."
+    )
+    one = {"interests": ["HCI"]}
+    assert qmd_search.why(one, meta, [], True) == (
+        "Close in meaning to your interest in HCI. Their main topic: Image Processing."
+    )
+    # exact overlap still wins over qmd's signals
+    assert qmd_search.why({"interests": ["image processing"]}, meta, ["x"], True) == (
+        "Shares your interest in image processing."
+    )
+
+
+def test_matched_reads_qmd_explain_contributions():
+    hit = {"explain": {"rrf": {"contributions": [
+        {"queryType": "lex", "query": "computer vision"},
+        {"queryType": "vec", "query": "research on computer vision"},
+    ]}}}  # fmt: skip
+    assert qmd_search._matched(hit) == (["computer vision"], True)
+    assert qmd_search._matched({}) == ([], False)
+
+
+def test_evidence_lists_shared_topics_and_newest_related_papers():
+    prof = {
+        "topics": ["Human-Computer Interaction", "Robotics"],
+        "papers": [
+            {"title": "Accessibility at home", "year": 2019, "doi": None},
+            {"title": "Unrelated work", "year": 2025, "doi": None},
+            {"title": "Accessibility in VR", "year": 2024, "doi": "10.1/x"},
+        ],
+    }
+    profile = {"interests": ["human-computer interaction", "accessibility", "law"]}
+    ev = qmd_search.evidence(profile, prof, max_papers=1)
+    assert ev["shared_topics"] == ["human-computer interaction"]
+    assert ev["related_papers"] == [
+        {"title": "Accessibility in VR", "year": 2024, "doi": "10.1/x"}
+    ]
+    assert ev["related_paper_count"] == 2
+    assert qmd_search.evidence({}, {}) == {
+        "shared_topics": [],
+        "related_papers": [],
+        "related_paper_count": 0,
+    }
+
+
 def test_query_has_one_lex_line_per_term_and_strips_syntax():
     q = qmd_search.build_query(
         {"interests": ["NLP", '-"robots"'], "skills": ["Python"]}

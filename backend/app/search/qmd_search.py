@@ -117,7 +117,23 @@ def _covers(interest: str, text: str) -> bool:
     return bool(words) and words <= _words(text)
 
 
-def why(profile: dict, meta: dict) -> str:
+def _matched(hit: dict) -> tuple[list[str], bool]:
+    """From qmd --explain: the profile terms whose keyword line found this prof,
+    and whether the meaning-based line found it too."""
+    contributions = hit.get("explain", {}).get("rrf", {}).get("contributions", [])
+    keywords = [c["query"] for c in contributions if c.get("queryType") == "lex"]
+    by_meaning = any(c.get("queryType") == "vec" for c in contributions)
+    return keywords, by_meaning
+
+
+def why(
+    profile: dict,
+    meta: dict,
+    keywords: list[str] | None = None,
+    by_meaning: bool = False,
+) -> str:
+    """One line, facts only. Exact overlap with their topics or paper titles
+    first, then what qmd says it matched on (keyword or meaning)."""
     interests = [i.strip() for i in profile.get("interests", []) if i.strip()]
     shared = [i for i in interests if any(_covers(i, t) for t in meta["topics"])]
     if shared:
@@ -126,9 +142,41 @@ def why(profile: dict, meta: dict) -> str:
         paper = next((p for p in meta["papers"] if _covers(interest, p)), None)
         if paper:
             return f'Has published on {interest}, e.g. "{paper}".'
+    main = f" Their main topic: {meta['topics'][0]}." if meta["topics"] else ""
+    if keywords:
+        also = ", and close in meaning to your interests" if by_meaning else ""
+        return f"Keyword match on {' and '.join(keywords[:2])}{also}.{main}"
+    if by_meaning:
+        yours = (
+            f"your interest in {interests[0]}"
+            if len(interests) == 1
+            else ("your interests")
+        )
+        return f"Close in meaning to {yours}.{main}"
     if meta["topics"]:
         return f"Works on {meta['topics'][0]}, which is close to your interests."
     return "Research overlaps with the interests and skills in your profile."
+
+
+def evidence(profile: dict, prof: dict, max_papers: int = 3) -> dict:
+    """What a result card shows: interests that appear in the prof's topics, and
+    their newest papers whose titles mention one of the interests."""
+    interests = [i.strip() for i in profile.get("interests", []) if i.strip()]
+    topics = prof.get("topics") or []
+    papers = sorted(
+        prof.get("papers") or [], key=lambda p: p.get("year") or 0, reverse=True
+    )
+    related = [
+        p for p in papers if any(_covers(i, p.get("title") or "") for i in interests)
+    ]
+    return {
+        "shared_topics": [i for i in interests if any(_covers(i, t) for t in topics)],
+        "related_papers": [
+            {k: p.get(k) for k in ("title", "year", "doi")}
+            for p in related[:max_papers]
+        ],
+        "related_paper_count": len(related),
+    }
 
 
 def _relevant(hit: dict) -> bool:
@@ -154,11 +202,12 @@ def search(profile: dict, limit: int = 10) -> list[dict]:
         # file looks like "qmd://profs/<id>.md?index=launchpad-profs"
         rid = hit["file"].split("?")[0].rsplit("/", 1)[-1].removesuffix(".md")
         if rid in meta:
+            keywords, by_meaning = _matched(hit)
             results.append(
                 {
                     "researcher_id": rid,
                     "score": hit["score"],
-                    "why": why(profile, meta[rid]),
+                    "why": why(profile, meta[rid], keywords, by_meaning),
                 }
             )
     return results

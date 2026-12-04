@@ -75,10 +75,12 @@ def qmd_export(records: list[dict], ids: dict[str, int] | None = None) -> list[d
             "full_name": r["row"]["full_name"],
             "title": r["row"]["title"],
             "department": r["row"]["department"],
+            "email": r["row"]["email"],
+            "profile_url": r["row"]["website"],
             "research_groups": r["groups"],
             "topics": r["topics"],
             "papers": [
-                {"title": p["title"], "year": p["publication_year"]}
+                {"title": p["title"], "year": p["publication_year"], "doi": p["doi"]}
                 for p in r["papers"]
             ],
         }

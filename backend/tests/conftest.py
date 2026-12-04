@@ -7,6 +7,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
 from app.auth import get_jwks_client
+from app.db import researchers
 from app.main import app
 
 SUPABASE_URL = "https://example.supabase.co"
@@ -26,6 +27,15 @@ class FakeJWKSClient:
 @pytest.fixture(autouse=True)
 def supabase_url(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", SUPABASE_URL)
+
+
+@pytest.fixture(autouse=True)
+def sample_researchers(monkeypatch):
+    # backend/.env may point RESEARCHERS_FILE at local data, tests use the sample
+    monkeypatch.setenv("RESEARCHERS_FILE", str(researchers.DEFAULT_FILE))
+    researchers._by_id.cache_clear()
+    yield
+    researchers._by_id.cache_clear()
 
 
 @pytest.fixture(scope="session")

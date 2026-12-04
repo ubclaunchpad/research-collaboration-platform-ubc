@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from fastapi import Depends, FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
 
+from app import drafts
 from app.auth import CurrentUser, get_current_user
 from app.db.profiles import get_profile, save_profile
 from app.db.researchers import get_researcher
@@ -38,6 +39,11 @@ class Match(BaseModel):
     score: float = Field(examples=[1.0])
     why: str = Field(examples=["Shares your interest in accessibility."])
     topics: list[str] = Field(examples=[["Usability and User Interface Design"]])
+    labs: list[str] = Field([], examples=[["Human-Computer Interaction"]])
+    # evidence for the result card, from qmd_search.evidence()
+    shared_topics: list[str] = Field([], examples=[["accessibility"]])
+    related_papers: list[Paper] = []  # newest first, up to 3
+    related_paper_count: int = 0
 
 
 class Researcher(BaseModel):
@@ -50,6 +56,16 @@ class Researcher(BaseModel):
     topics: list[str]
     recent_papers: list[Paper]
     labs: list[str]
+
+
+class DraftRequest(BaseModel):
+    researcher_id: str = Field(examples=["4"])
+
+
+class Draft(BaseModel):
+    to: str | None = Field(examples=["jmcg@cs.ubc.ca"])  # prof's UBC work email
+    subject: str
+    body: str
 
 
 @app.get("/health")
@@ -98,6 +114,8 @@ def search_matches(user: User) -> list[Match]:
                     full_name=prof["full_name"],
                     department=prof.get("department"),
                     topics=(prof.get("topics") or [])[:5],
+                    labs=prof.get("research_groups") or [],
+                    **qmd_search.evidence(profile.model_dump(), prof),
                 )
             )
     return matches
@@ -125,3 +143,13 @@ def read_researcher(researcher_id: str, user: User) -> Researcher:
         ],
         labs=prof.get("research_groups") or [],
     )
+
+
+@app.post("/drafts")
+def create_draft(user: User, req: DraftRequest) -> Draft:
+    """An editable first email to one prof. Never sent, and not saved for the demo."""
+    prof = get_researcher(req.researcher_id)
+    if prof is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Professor not found")
+    profile = Profile(**(get_profile(user.id) or {}))
+    return Draft(**drafts.generate(profile.model_dump(), prof))
