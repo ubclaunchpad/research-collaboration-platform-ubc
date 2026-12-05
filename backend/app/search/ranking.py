@@ -1,25 +1,32 @@
-import re
-
 from .bm25 import bm25
 
 
 def explain_match(professor: dict, contributions: dict[str, float]) -> str:
     if not contributions:
-        return "There’s limited evidence of a specific shared topic."
+        return "There's limited evidence of a specific shared topic."
 
-    keyword = max(contributions, key=contributions.__getitem__)
+    keyword = ""
+    highest_score = 0.0
+
+    for word, score in contributions.items():
+        if score > highest_score:
+            keyword = word
+            highest_score = score
+
     for group in professor.get("research_groups", []):
         if keyword in group.lower().split():
             break
     else:
-        return "There’s limited evidence of a specific shared topic."
+        return "There's limited evidence of a specific shared topic."
 
     explanation = f"Your keyword “{keyword}” matched their research group “{group}”"
-    pattern = rf"(?<!\w){re.escape(keyword)}(?!\w)"
     for paper in professor.get("papers", []):
         title = paper.get("title") or ""
-        if re.search(pattern, title, re.IGNORECASE):
-            return f"{explanation}, and their paper “{title}” also mentions it."
+        title_words = title.lower().split()
+        for word in title_words:
+            clean_word = word.strip(".,:;!?()[]\"“”")
+            if clean_word == keyword:
+                return f"{explanation}, and their paper “{title}” also mentions it."
 
     return f"{explanation}."
 
