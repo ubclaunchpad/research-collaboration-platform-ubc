@@ -20,7 +20,9 @@ INDEX = "launchpad-profs"  # own qmd index, keeps it apart from anyone's notes
 COLLECTION = "profs"
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 PROFS_DIR = BACKEND_DIR / "data" / "profs"
-QMD_BIN = BACKEND_DIR / "node_modules" / ".bin" / "qmd"  # pinned in package.json
+# qmd's Node script, run with `node` so it also works on Windows (npm's
+# .bin/qmd.cmd shim there would cut our multi-line queries at the newline)
+QMD_BIN = BACKEND_DIR / "node_modules" / "@tobilu" / "qmd" / "bin" / "qmd"
 META_FILE = "_meta.json"  # id -> topics and paper titles, used for "why"
 # ponytail: tuned by hand on the 10-prof sample (off-topic queries top out
 # around 0.20, real matches 0.35+). Re-tune on full CS data with the RES-44 set.
@@ -31,7 +33,7 @@ def _qmd(*args: str) -> str:
     if not QMD_BIN.exists():
         raise RuntimeError("qmd is not installed: run `npm ci` in backend/")
     result = subprocess.run(
-        [str(QMD_BIN), "--index", INDEX, *args],
+        ["node", str(QMD_BIN), "--index", INDEX, *args],
         capture_output=True,
         text=True,
         check=True,
