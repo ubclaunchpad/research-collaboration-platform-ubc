@@ -1,11 +1,5 @@
-from abc import ABC, abstractmethod
+"""Compatibility import for the crawler adapter interface."""
 
+from app.crawler.adapter_interface import adapter
 
-class adapter(ABC):
-    @abstractmethod
-    async def fetch(self):
-        pass
-
-    @abstractmethod
-    def normalize(self, response):
-        pass
+__all__ = ["adapter"]
