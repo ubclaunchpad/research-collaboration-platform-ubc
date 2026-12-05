@@ -1,4 +1,4 @@
-from .bm25 import bm25
+from .bm25 import bm25, tokenize
 
 
 def explain_match(professor: dict, contributions: dict[str, float]) -> str:
@@ -14,7 +14,7 @@ def explain_match(professor: dict, contributions: dict[str, float]) -> str:
             highest_score = score
 
     for group in professor.get("research_groups", []):
-        if keyword in group.lower().split():
+        if keyword in tokenize(group):
             break
     else:
         return "There's limited evidence of a specific shared topic."
@@ -22,22 +22,19 @@ def explain_match(professor: dict, contributions: dict[str, float]) -> str:
     explanation = f"Your keyword “{keyword}” matched their research group “{group}”"
     for paper in professor.get("papers", []):
         title = paper.get("title") or ""
-        title_words = title.lower().split()
-        for word in title_words:
-            clean_word = word.strip(".,:;!?()[]\"“”")
-            if clean_word == keyword:
-                return f"{explanation}, and their paper “{title}” also mentions it."
+        if keyword in tokenize(title):
+            return f"{explanation}, and their paper “{title}” also mentions it."
 
     return f"{explanation}."
 
 
 def rank_professors_bm25(student: dict, researchers: list[dict]) -> list[dict]:
-    query = sorted(set(" ".join(student["interest"]).lower().split()))
+    query = sorted(set(tokenize(" ".join(student["interest"]))))
     documents = [" ".join(row.get("research_groups", [])) for row in researchers]
 
     has_text = False
     for document in documents:
-        if document.strip() != "":
+        if tokenize(document):
             has_text = True
             break
     if not query or not has_text:
