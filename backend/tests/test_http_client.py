@@ -126,5 +126,3 @@ def test_cache_refetches_and_replaces_saved_body(make_scraper_client, clock, ref
             assert await client.get(SOURCE, URL, refresh=refresh) == b"new"
             assert saved.read_bytes() == b"new"
             assert await client.get(SOURCE, URL) == b"new"
-
-    asyncio.run(run())
