@@ -6,7 +6,7 @@ from time import time
 import httpx
 import pytest
 
-from app import http_client
+from app.crawler import http_client
 
 SOURCE = "Dept_List"
 URL = "https://example.test/faculty"

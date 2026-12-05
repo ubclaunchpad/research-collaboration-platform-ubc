@@ -2,10 +2,10 @@ import argparse
 import asyncio
 import json
 
-from app.adapter_interface import adapter
+from app.crawler.adapter_interface import adapter
+from app.crawler.http_client import HTTPClient, SourcePolicy
 from app.crawler.parsers.base import Professor
 from app.crawler.parsers.cs_parser import CSParser
-from app.http_client import HTTPClient, SourcePolicy
 
 SOURCE = "Dept_List"
 CS_LISTING_URL = "https://www.cs.ubc.ca/people/faculty"

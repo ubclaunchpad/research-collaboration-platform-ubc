@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
 from app.auth import get_jwks_client
-from app.http_client import HTTPClient, SourcePolicy
+from app.crawler.http_client import HTTPClient, SourcePolicy
 from app.main import app
 
 SUPABASE_URL = "https://example.supabase.co"
