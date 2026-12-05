@@ -1,5 +1,17 @@
-import numpy as np
 import math
+
+import numpy as np
+
+
+def tokenize(text: str) -> list[str]:
+    characters = []
+    for character in text.lower():
+        if character.isalnum():
+            characters.append(character)
+        else:
+            characters.append(" ")
+    return "".join(characters).split()
+
 
 class bm25:
     
@@ -14,7 +26,7 @@ class bm25:
         self.n = len(document_list)
         self.d_avg = 0
         for d in document_list:
-            self.documents.append(d.lower().split())
+            self.documents.append(tokenize(d))
             self.d_avg += len(self.documents[-1])
         self.d_avg = self.d_avg / self.n
         if self.d_avg == 0:
@@ -31,11 +43,10 @@ class bm25:
     
     
     def score(self, document: str, query_word: str) -> float:
-        document = document.lower().split()
-        query_word = query_word.lower()
+        document = tokenize(document)
+        query_word = " ".join(tokenize(query_word))
         total_q = 0
         total_w = len(document)
-        n = len(self.document_list)
         n_q = self.word_df.get(query_word, 0)
 
         for w in document:
