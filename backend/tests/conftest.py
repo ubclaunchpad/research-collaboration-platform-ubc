@@ -1,12 +1,15 @@
 import time
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
+import httpx
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
 from app.auth import get_jwks_client
+from app.http_client import HTTPClient, SourcePolicy
 from app.main import app
 
 SUPABASE_URL = "https://example.supabase.co"
@@ -57,3 +60,28 @@ def make_token(private_key):
         return jwt.encode(claims, key or private_key, algorithm="ES256")
 
     return make
+
+
+@pytest.fixture
+def make_scraper_client(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    async_client = httpx.AsyncClient
+
+    @asynccontextmanager
+    async def create(handler, **policy_options):
+        transport = httpx.MockTransport(handler)
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                httpx,
+                "AsyncClient",
+                lambda **kwargs: async_client(transport=transport, **kwargs),
+            )
+            client = HTTPClient(
+                {"Dept_List": SourcePolicy(request_per_second=2, **policy_options)}
+            )
+        try:
+            yield client
+        finally:
+            await client.close()
+
+    return create
