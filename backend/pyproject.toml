@@ -1,12 +1,13 @@
 [project]
 name = "research-collaboration-platform-ubc-backend"
-version = "0.1.0"
+version = "0.1.1"
 description = "Backend API for the UBC research collaboration platform"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "bs4>=0.0.2",
+    "beautifulsoup4>=4.15.0",
     "fastapi[standard]>=0.142.2",
+    "httpx>=0.28.1",
     "pyjwt[crypto]>=2.15.1",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
